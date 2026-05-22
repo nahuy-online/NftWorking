@@ -17,19 +17,20 @@ async function main() {
         fs.mkdirSync(buildDir, { recursive: true });
     }
 
-    // Read sources for NFT Item (with includes)
-    const nftItemSources = {
-        'stdlib.fc': fs.readFileSync(path.join(contractsDir, 'stdlib.fc'), 'utf8'),
-        'params.fc': fs.readFileSync(path.join(contractsDir, 'params.fc'), 'utf8'),
-        'op-codes.fc': fs.readFileSync(path.join(contractsDir, 'op-codes.fc'), 'utf8'),
-        'nft-item.fc': fs.readFileSync(path.join(contractsDir, 'NftItem', 'nft-item.fc'), 'utf8'),
-    };
-
-    // Compile NFT Item
+    // Use pre-combined files that include all dependencies
+    // Compile NFT Item from combined file
     console.log('📝 Compiling nft-item.fc...');
     const nftItemResult = await compileFunc({
-        targets: ['nft-item.fc'],
-        sources: (srcPath) => nftItemSources[srcPath] || ''
+        targets: ['NftItem/nft-item.fc'],
+        sources: (srcPath) => {
+            // For nft-item, use the individual file with includes
+            if (srcPath === 'NftItem/nft-item.fc') {
+                return fs.readFileSync(path.join(contractsDir, 'NftItem', 'nft-item.fc'), 'utf8');
+            }
+            // Include standard library files
+            const basePath = srcPath.replace('NftItem/', '').replace('NftCollection/', '');
+            return fs.readFileSync(path.join(contractsDir, basePath), 'utf8');
+        }
     });
 
     if (nftItemResult.status === 'error') {
@@ -42,19 +43,19 @@ async function main() {
     console.log(`✅ nft-item.cell created (${nftItemCell.length} bytes)`);
     console.log(`   Hash: ${crypto.createHash('sha256').update(nftItemCell).digest('hex')}`);
 
-    // Read sources for NFT Collection (with includes)
-    const collectionSources = {
-        'stdlib.fc': fs.readFileSync(path.join(contractsDir, 'stdlib.fc'), 'utf8'),
-        'params.fc': fs.readFileSync(path.join(contractsDir, 'params.fc'), 'utf8'),
-        'op-codes.fc': fs.readFileSync(path.join(contractsDir, 'op-codes.fc'), 'utf8'),
-        'nft-collection.fc': fs.readFileSync(path.join(contractsDir, 'NftCollection', 'nft-collection.fc'), 'utf8'),
-    };
-
-    // Compile NFT Collection
+    // Compile NFT Collection from combined file
     console.log('\n📝 Compiling nft-collection.fc...');
     const collectionResult = await compileFunc({
-        targets: ['nft-collection.fc'],
-        sources: (srcPath) => collectionSources[srcPath] || ''
+        targets: ['NftCollection/nft-collection.fc'],
+        sources: (srcPath) => {
+            // For nft-collection, use the individual file with includes
+            if (srcPath === 'NftCollection/nft-collection.fc') {
+                return fs.readFileSync(path.join(contractsDir, 'NftCollection', 'nft-collection.fc'), 'utf8');
+            }
+            // Include standard library files
+            const basePath = srcPath.replace('NftItem/', '').replace('NftCollection/', '');
+            return fs.readFileSync(path.join(contractsDir, basePath), 'utf8');
+        }
     });
 
     if (collectionResult.status === 'error') {
